@@ -164,7 +164,7 @@ class Game:
         self.apple = Apple(self.snake.positions)
 
     def update(self):
-        """Обновляет игровое состояние: движение, столкновения, поедание яблока."""
+        """Обновляет состояние игры: движение и столкновения."""
         self.snake.move()
         if self.snake.get_head_position() == self.apple.position:
             self.snake.positions.append(self.snake.last)
