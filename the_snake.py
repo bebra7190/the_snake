@@ -43,10 +43,12 @@ class GameObject:
     """Базовый класс для всех игровых объектов."""
 
     def __init__(self, position=(0, 0), body_color=(255, 255, 255)):
+        """Инициализирует базовый игровой объект."""
         self.position = position
         self.body_color = body_color
 
     def draw(self, surface=None):
+        """Отрисовывает объект на поверхности."""
         surface = surface or screen
         rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
         pygame.draw.rect(surface, self.body_color, rect)
@@ -57,6 +59,7 @@ class Apple(GameObject):
     """Класс, описывающий яблоко."""
 
     def __init__(self, occupied_positions=None):
+        """Инициализирует яблоко на случайной свободной позиции."""
         super().__init__(body_color=APPLE_COLOR)
         self.randomize_position(occupied_positions or [])
 
@@ -76,6 +79,7 @@ class Snake(GameObject):
     """Класс, описывающий змейку."""
 
     def __init__(self):
+        """Инициализирует змейку в центре экрана."""
         super().__init__(
             position=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2),
             body_color=SNAKE_COLOR,
@@ -86,10 +90,11 @@ class Snake(GameObject):
         self.last = None
 
     def get_head_position(self):
-        """Возвращает позицию головы змейки."""
+        """Возвращает координаты головы змейки."""
         return self.positions[0]
 
     def draw(self):
+        """Отрисовывает змейку на игровом поле."""
         for position in self.positions[:-1]:
             rect = pygame.Rect(position, (GRID_SIZE, GRID_SIZE))
             pygame.draw.rect(screen, self.body_color, rect)
@@ -106,11 +111,13 @@ class Snake(GameObject):
             pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
 
     def update_direction(self):
+        """Обновляет направление движения змейки."""
         if self.next_direction:
             self.direction = self.next_direction
             self.next_direction = None
 
     def move(self):
+        """Перемещает змейку в текущем направлении."""
         self.update_direction()
         head_x, head_y = self.get_head_position()
         direction_x, direction_y = self.direction
@@ -125,12 +132,14 @@ class Snake(GameObject):
             self.last = None
 
     def reset(self):
+        """Сбрасывает змейку к начальным параметрам."""
         self.positions = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
-        self.direction = RIGHT
+        self.direction = choice([UP, DOWN, LEFT, RIGHT])
         self.next_direction = None
 
 
 def handle_keys(game_object):
+    """Обрабатывает нажатия клавиш для управления змейкой."""
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             pygame.quit()
@@ -147,14 +156,17 @@ def handle_keys(game_object):
 
 
 class Game:
+    """Класс, управляющий игровым процессом."""
+
     def __init__(self):
+        """Инициализирует игру, создавая змейку и яблоко."""
         self.snake = Snake()
         self.apple = Apple(self.snake.positions)
 
     def update(self):
+        """Обновляет игровое состояние: движение, столкновения, поедание яблока."""
         self.snake.move()
         if self.snake.get_head_position() == self.apple.position:
-            # Яблоко съедено: хвост не стираем, яблоко появляется в новой точке
             self.snake.positions.append(self.snake.last)
             self.apple.randomize_position(self.snake.positions)
         elif self.snake.get_head_position() in self.snake.positions[1:]:
@@ -162,6 +174,7 @@ class Game:
             self.apple.randomize_position(self.snake.positions)
 
     def draw(self):
+        """Отрисовывает игровое поле и все объекты."""
         screen.fill(BOARD_BACKGROUND_COLOR)
         self.snake.draw()
         self.apple.draw()
@@ -169,18 +182,14 @@ class Game:
 
 
 def main():
-    # Инициализация PyGame:
+    """Главная функция: запускает игровой цикл."""
     pygame.init()
-    # Создаем экземпляр класса Game
     game = Game()
 
     while True:
         clock.tick(SPEED)
-        # Обработка действий пользователя
         handle_keys(game.snake)
-        # Обновление игрового состояния
         game.update()
-        # Отрисовка
         game.draw()
 
 
