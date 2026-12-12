@@ -39,29 +39,55 @@ pygame.display.set_caption('Змейка')
 clock = pygame.time.Clock()
 
 
-class Apple:
-    def __init__(self):
-        self.position = (
-            randint(0, GRID_WIDTH - 1) * GRID_SIZE,
-            randint(0, GRID_HEIGHT - 1) * GRID_SIZE
-        )
-        self.body_color = APPLE_COLOR
+class GameObject:
+    """Базовый класс для всех игровых объектов."""
 
-    def draw(self):
+    def __init__(self, position=(0, 0), body_color=(255, 255, 255)):
+        self.position = position
+        self.body_color = body_color
+
+    def draw(self, surface=None):
+        surface = surface or screen
         rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
-        pygame.draw.rect(screen, self.body_color, rect)
-        pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
+        pygame.draw.rect(surface, self.body_color, rect)
+        pygame.draw.rect(surface, BORDER_COLOR, rect, 1)
 
 
-class Snake:
+class Apple(GameObject):
+    """Класс, описывающий яблоко."""
+
+    def __init__(self, occupied_positions=None):
+        super().__init__(body_color=APPLE_COLOR)
+        self.randomize_position(occupied_positions or [])
+
+    def randomize_position(self, occupied_positions=None):
+        """Выбирает случайную позицию, не совпадающую с занятыми клетками."""
+        occupied_positions = occupied_positions or []
+        while True:
+            self.position = (
+                randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                randint(0, GRID_HEIGHT - 1) * GRID_SIZE,
+            )
+            if self.position not in occupied_positions:
+                break
+
+
+class Snake(GameObject):
+    """Класс, описывающий змейку."""
+
     def __init__(self):
-        self.positions = [
-            (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
-        ]
+        super().__init__(
+            position=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2),
+            body_color=SNAKE_COLOR,
+        )
+        self.positions = [self.position]
         self.direction = RIGHT
         self.next_direction = None
-        self.body_color = SNAKE_COLOR
         self.last = None
+
+    def get_head_position(self):
+        """Возвращает позицию головы змейки."""
+        return self.positions[0]
 
     def draw(self):
         for position in self.positions[:-1]:
@@ -86,11 +112,11 @@ class Snake:
 
     def move(self):
         self.update_direction()
-        head_x, head_y = self.positions[0]
+        head_x, head_y = self.get_head_position()
         direction_x, direction_y = self.direction
         new_head = (
             (head_x + direction_x * GRID_SIZE) % SCREEN_WIDTH,
-            (head_y + direction_y * GRID_SIZE) % SCREEN_HEIGHT
+            (head_y + direction_y * GRID_SIZE) % SCREEN_HEIGHT,
         )
         self.positions.insert(0, new_head)
         if len(self.positions) > 1:
@@ -123,16 +149,17 @@ def handle_keys(game_object):
 class Game:
     def __init__(self):
         self.snake = Snake()
-        self.apple = Apple()
+        self.apple = Apple(self.snake.positions)
 
     def update(self):
         self.snake.move()
-        if self.snake.positions[0] == self.apple.position:
+        if self.snake.get_head_position() == self.apple.position:
+            # Яблоко съедено: хвост не стираем, яблоко появляется в новой точке
             self.snake.positions.append(self.snake.last)
-            self.apple = Apple()
-        elif self.snake.positions[0] in self.snake.positions[1:]:
+            self.apple.randomize_position(self.snake.positions)
+        elif self.snake.get_head_position() in self.snake.positions[1:]:
             self.snake.reset()
-            self.apple = Apple()
+            self.apple.randomize_position(self.snake.positions)
 
     def draw(self):
         screen.fill(BOARD_BACKGROUND_COLOR)
